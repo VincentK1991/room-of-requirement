@@ -1,0 +1,30 @@
+[project]
+name = "chat_app"
+version = "0.1.0"
+description = "Room of Requirement Chat Backend"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "claude-agent-sdk>=0.1.0",
+    "fastapi>=0.115.0",
+    "httpx>=0.28.1",
+    "pydantic>=2.5.0",
+    "pymongo>=4.15.0",
+    "uvicorn[standard]>=0.32.0",
+    "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.1.0",
+    "pyright>=1.1.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.12"
+typeCheckingMode = "basic"

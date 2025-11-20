@@ -1,0 +1,296 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* CSS Custom Properties for Theme */
+@layer base {
+    :root {
+        --nouveau-curve-radius: 1rem;
+        --deco-angle: 0.25rem;
+        --transition-speed: 300ms;
+    }
+
+    body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial,
+            'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+            'Noto Color Emoji';
+        transition: background-color var(--transition-speed) ease, color var(--transition-speed) ease;
+    }
+
+    /* Ensure all text elements can display emojis */
+    * {
+        font-family: inherit;
+    }
+
+    /* Smooth theme transitions */
+    *,
+    *::before,
+    *::after {
+        transition-property: background-color, border-color, color, fill, stroke, backdrop-filter;
+        transition-timing-function: ease-in-out;
+        transition-duration: var(--transition-speed);
+    }
+}
+
+/* Liquid Glass Effects */
+@layer components {
+    .glass-light {
+        background: rgba(255, 252, 245, 0.75);
+        backdrop-filter: blur(12px) saturate(180%);
+        -webkit-backdrop-filter: blur(12px) saturate(180%);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        box-shadow:
+            0 8px 32px 0 rgba(161, 145, 207, 0.1),
+            inset 0 1px 0 0 rgba(255, 255, 255, 0.4);
+    }
+
+    .glass-dark {
+        background: rgba(26, 58, 82, 0.7);
+        backdrop-filter: blur(16px) saturate(160%);
+        -webkit-backdrop-filter: blur(16px) saturate(160%);
+        border: 1px solid rgba(212, 160, 55, 0.25);
+        box-shadow:
+            0 8px 32px 0 rgba(0, 0, 0, 0.3),
+            inset 0 1px 0 0 rgba(212, 160, 55, 0.2);
+    }
+
+    .glass-panel-light {
+        background: rgba(255, 245, 224, 0.65);
+        backdrop-filter: blur(10px) saturate(150%);
+        -webkit-backdrop-filter: blur(10px) saturate(150%);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 4px 16px 0 rgba(161, 145, 207, 0.08);
+    }
+
+    .glass-panel-dark {
+        background: rgba(26, 58, 82, 0.65);
+        backdrop-filter: blur(14px) saturate(140%);
+        -webkit-backdrop-filter: blur(14px) saturate(140%);
+        border: 1px solid rgba(212, 160, 55, 0.2);
+        box-shadow: 0 4px 16px 0 rgba(0, 0, 0, 0.25);
+    }
+
+    .glass-message-user {
+        background: linear-gradient(135deg, rgba(207, 179, 255, 0.8), rgba(255, 179, 214, 0.8));
+        backdrop-filter: blur(10px) saturate(150%);
+        -webkit-backdrop-filter: blur(10px) saturate(150%);
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        box-shadow:
+            0 4px 16px rgba(184, 141, 255, 0.25),
+            inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    .dark .glass-message-user {
+        background: linear-gradient(135deg, rgba(45, 122, 95, 0.85), rgba(212, 160, 55, 0.85));
+        backdrop-filter: blur(12px) saturate(140%);
+        -webkit-backdrop-filter: blur(12px) saturate(140%);
+        border: 1px solid rgba(212, 160, 55, 0.4);
+        box-shadow:
+            0 4px 16px rgba(45, 122, 95, 0.3),
+            inset 0 1px 0 rgba(212, 160, 55, 0.3);
+    }
+
+    .glass-message-assistant {
+        background: rgba(246, 225, 177, 0.85);
+        backdrop-filter: blur(8px) saturate(160%);
+        -webkit-backdrop-filter: blur(8px) saturate(160%);
+        border: 1px solid rgba(168, 223, 196, 0.5);
+        box-shadow:
+            0 4px 12px rgba(168, 223, 196, 0.15),
+            inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    .dark .glass-message-assistant {
+        background: rgba(13, 42, 64, 0.75);
+        backdrop-filter: blur(10px) saturate(140%);
+        -webkit-backdrop-filter: blur(10px) saturate(140%);
+        border: 1px solid rgba(138, 155, 168, 0.3);
+        box-shadow:
+            0 4px 12px rgba(0, 0, 0, 0.2),
+            inset 0 1px 0 rgba(138, 155, 168, 0.2);
+    }
+
+    /* Glass shimmer animation */
+    @keyframes glass-shimmer {
+        0% {
+            background-position: -200% center;
+        }
+
+        100% {
+            background-position: 200% center;
+        }
+    }
+
+    .glass-shimmer::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(90deg,
+                transparent 0%,
+                rgba(255, 255, 255, 0.1) 50%,
+                transparent 100%);
+        background-size: 200% 100%;
+        animation: glass-shimmer 3s linear infinite;
+        pointer-events: none;
+    }
+}
+
+/* Art Nouveau Decorative Elements - Light Mode */
+@layer components {
+    .nouveau-border {
+        border-radius: var(--nouveau-curve-radius);
+        border: 3px solid theme('colors.nouveau-lavender.300');
+        box-shadow: 0 4px 12px rgba(161, 145, 207, 0.25);
+    }
+
+    .nouveau-card {
+        @apply nouveau-border bg-amber;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .nouveau-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 5px;
+        background: linear-gradient(90deg,
+                theme('colors.nouveau-rose.300') 0%,
+                theme('colors.nouveau-lavender.300') 50%,
+                theme('colors.nouveau-mint.300') 100%);
+        opacity: 0.9;
+    }
+
+    /* Art Nouveau curved scrollbar for light mode - Glass effect */
+    .nouveau-scrollbar::-webkit-scrollbar {
+        width: 10px;
+    }
+
+    .nouveau-scrollbar::-webkit-scrollbar-track {
+        background: rgba(255, 245, 224, 0.3);
+        border-radius: 10px;
+    }
+
+    .nouveau-scrollbar::-webkit-scrollbar-thumb {
+        background: linear-gradient(180deg,
+                rgba(207, 179, 255, 0.7),
+                rgba(255, 141, 196, 0.7));
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+
+    .nouveau-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: linear-gradient(180deg,
+                rgba(207, 179, 255, 0.9),
+                rgba(255, 141, 196, 0.9));
+    }
+}
+
+/* Art Deco Decorative Elements - Dark Mode */
+@layer components {
+    .deco-border {
+        border-radius: var(--deco-angle);
+        border: 2px solid theme('colors.deco-gold.500');
+        box-shadow: 0 4px 12px rgba(212, 160, 55, 0.2);
+    }
+
+    .deco-card {
+        @apply deco-border;
+        background: linear-gradient(135deg,
+                theme('colors.deco-navy.500') 0%,
+                theme('colors.deco-navy.400') 100%);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .deco-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg,
+                theme('colors.deco-gold.400') 0%,
+                theme('colors.deco-emerald.400') 50%,
+                theme('colors.deco-gold.400') 100%);
+    }
+
+    .deco-card::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg,
+                theme('colors.deco-gold.400') 0%,
+                theme('colors.deco-burgundy.400') 50%,
+                theme('colors.deco-gold.400') 100%);
+    }
+
+    /* Art Deco geometric scrollbar for dark mode - Glass effect */
+    .dark .deco-scrollbar::-webkit-scrollbar {
+        width: 10px;
+    }
+
+    .dark .deco-scrollbar::-webkit-scrollbar-track {
+        background: rgba(26, 58, 82, 0.3);
+        border-radius: 2px;
+    }
+
+    .dark .deco-scrollbar::-webkit-scrollbar-thumb {
+        background: linear-gradient(180deg,
+                rgba(212, 160, 55, 0.8),
+                rgba(45, 122, 95, 0.8));
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        border-radius: 2px;
+        border: 1px solid rgba(212, 160, 55, 0.3);
+    }
+
+    .dark .deco-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: linear-gradient(180deg,
+                rgba(212, 160, 55, 1),
+                rgba(45, 122, 95, 1));
+    }
+}
+
+/* Utility classes for decorative patterns */
+@layer utilities {
+    .pattern-nouveau {
+        background-image:
+            radial-gradient(circle at 20% 50%, theme('colors.nouveau-lavender.200') 0%, transparent 50%),
+            radial-gradient(circle at 80% 80%, theme('colors.nouveau-rose.200') 0%, transparent 50%),
+            radial-gradient(circle at 40% 20%, theme('colors.nouveau-mint.200') 0%, transparent 50%),
+            radial-gradient(circle at 60% 70%, theme('colors.nouveau-sage.200') 0%, transparent 40%);
+        background-size: 400% 400%;
+        animation: gradient-shift 15s ease infinite;
+    }
+
+    @keyframes gradient-shift {
+
+        0%,
+        100% {
+            background-position: 0% 50%;
+        }
+
+        50% {
+            background-position: 100% 50%;
+        }
+    }
+
+    .pattern-deco {
+        background-image:
+            linear-gradient(135deg, theme('colors.deco-navy.500') 0%, transparent 50%),
+            linear-gradient(45deg, theme('colors.deco-burgundy.500') 0%, transparent 50%);
+    }
+}
