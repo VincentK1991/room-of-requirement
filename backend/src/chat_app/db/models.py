@@ -1,6 +1,6 @@
 """Pydantic models for MongoDB collections."""
 
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, List, Optional
 
@@ -31,8 +31,8 @@ class Workspace(BaseModel):
     name: str = Field(..., description="Workspace name")
     description: str = Field(default="", description="Workspace description")
     # Removed skill_ids
-    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     class Config:
         populate_by_name = True
@@ -45,7 +45,7 @@ class FileMetadata(BaseModel):
     file_size: int = Field(..., description="File size in bytes")
     file_type: str = Field(..., description="File extension (pptx, csv, etc)")
     mime_type: str = Field(..., description="MIME type")
-    uploaded_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    uploaded_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     uploaded_by: Optional[str] = Field(default=None, description="User ID (future)")
 
     class Config:
@@ -69,8 +69,8 @@ class WorkspaceThread(BaseModel):
         ...,
         description="Session ID from Claude Agent SDK (used as thread_id in routes)",
     )
-    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     message_count: int = Field(default=0)
     metadata: SessionMetadata = Field(default_factory=SessionMetadata)
     is_active: bool = Field(default=True)
@@ -108,7 +108,7 @@ class WorkspaceMessage(BaseModel):
     # Array of content blocks (text, thinking, tool_use, tool_result)
     content_blocks: list[dict[str, Any]] = Field(default_factory=list)
 
-    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     duration_ms: Optional[int] = None  # Time to generate (for assistant messages)
 
     # Usage tracking (for assistant messages)

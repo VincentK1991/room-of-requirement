@@ -29,11 +29,13 @@ def get_execution_environment_folder(
                 └── (agent working files and JSONL)
     """
     # Base directory for all execution environments
-    base_dir = Path("/home/vkieuvongngam/exploration/room_of_requirement-execution-environment")
+    base_dir = Path(
+        "/home/vkieuvongngam/exploration/room_of_requirement-execution-environment"
+    )
 
     # Workspace directory
     workspace_dir = base_dir / workspace_id
-    
+
     # Execution environment directory
     env_dir = workspace_dir / execution_environment
 
@@ -42,6 +44,33 @@ def get_execution_environment_folder(
     env_dir.chmod(0o755)
 
     return env_dir
+
+
+def get_workspace_folder(workspace_id: str) -> Path:
+    """
+    Get the root folder for a workspace.
+
+    This is where project-level settings like .claude/skills are stored.
+
+    Args:
+        workspace_id: The workspace ID
+
+    Returns:
+        Path to the workspace root directory
+    """
+    # Base directory for all execution environments
+    base_dir = Path(
+        "/home/vkieuvongngam/exploration/room_of_requirement-execution-environment"
+    )
+
+    # Workspace directory
+    workspace_dir = base_dir / workspace_id
+
+    # Create directory if it doesn't exist
+    workspace_dir.mkdir(parents=True, exist_ok=True)
+    workspace_dir.chmod(0o755)
+
+    return workspace_dir
 
 
 def cleanup_execution_environment_folder(
@@ -62,7 +91,9 @@ def cleanup_execution_environment_folder(
     """
     import shutil
 
-    base_dir = Path("/home/vkieuvongngam/exploration/room_of_requirement-execution-environment")
+    base_dir = Path(
+        "/home/vkieuvongngam/exploration/room_of_requirement-execution-environment"
+    )
     workspace_dir = base_dir / workspace_id
     env_dir = workspace_dir / execution_environment
 

@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
 import { ChatMessage } from './ChatMessage'
 import { ChatInput } from './ChatInput'
+import { FileUploadButton } from './FileUploadButton'
+import { FileDownloadModal } from './FileDownloadModal'
+import { Download } from 'lucide-react'
 import { chatInWorkspaceThread, getWorkspaceThread } from '../api/workspaceService'
 import type { ClaudeAgentMessage } from '../types/session'
 
@@ -14,6 +17,7 @@ export const ChatPanel = ({ workspaceId, threadId, onThreadCreated }: ChatPanelP
     const [messages, setMessages] = useState<ClaudeAgentMessage[]>([])
     const [isStreaming, setIsStreaming] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    const [showDownloadModal, setShowDownloadModal] = useState(false)
     const messagesEndRef = useRef<HTMLDivElement>(null)
 
     // Load initial messages
@@ -149,7 +153,20 @@ export const ChatPanel = ({ workspaceId, threadId, onThreadCreated }: ChatPanelP
                         {isStreaming ? 'Agent is typing...' : 'Ready'}
                     </p>
                 </div>
-                <div className={`w-2 h-2 rounded-full ${isStreaming ? 'bg-yellow-400 animate-pulse' : 'bg-green-400'}`} />
+                <div className="flex gap-2">
+                    <button
+                        onClick={() => setShowDownloadModal(true)}
+                        disabled={threadId === 'pending'}
+                        className={`p-2 rounded-lg transition-colors ${threadId === 'pending'
+                            ? 'text-gray-300 dark:text-gray-600 cursor-not-allowed'
+                            : 'hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300'
+                            }`}
+                        title="Download files"
+                    >
+                        <Download size={18} />
+                    </button>
+                    <div className={`w-2 h-2 rounded-full ${isStreaming ? 'bg-yellow-400 animate-pulse' : 'bg-green-400'}`} />
+                </div>
             </div>
 
             {/* Messages Area */}
@@ -181,8 +198,26 @@ export const ChatPanel = ({ workspaceId, threadId, onThreadCreated }: ChatPanelP
                     onSendMessage={handleSendMessage}
                     disabled={isStreaming}
                     placeholder={isStreaming ? 'Agent is thinking...' : 'Type your message...'}
+                    leftActions={
+                        <FileUploadButton
+                            workspaceId={workspaceId}
+                            threadId={threadId}
+                            disabled={isStreaming}
+                            onUploadComplete={(result) => {
+                                console.log('File uploaded:', result)
+                            }}
+                        />
+                    }
                 />
             </div>
+
+            {/* Download Modal */}
+            <FileDownloadModal
+                isOpen={showDownloadModal}
+                onClose={() => setShowDownloadModal(false)}
+                workspaceId={workspaceId}
+                threadId={threadId}
+            />
         </div>
     )
 }

@@ -1,6 +1,6 @@
 """MongoDB store for persisting workspace threads and messages."""
 
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from pymongo import ASCENDING, DESCENDING, AsyncMongoClient
@@ -98,7 +98,7 @@ class WorkspaceThreadStore:
         Returns:
             True if thread was updated, False if not found
         """
-        updates["updated_at"] = datetime.now(UTC)
+        updates["updated_at"] = datetime.now(timezone.utc)
         result = await self.threads.update_one(
             {"claude_session_id": claude_session_id}, {"$set": updates}
         )
@@ -218,7 +218,10 @@ class WorkspaceThreadStore:
         """
         await self.threads.update_one(
             {"claude_session_id": claude_session_id},
-            {"$inc": {"message_count": 1}, "$set": {"updated_at": datetime.now(UTC)}},
+            {
+                "$inc": {"message_count": 1},
+                "$set": {"updated_at": datetime.now(timezone.utc)},
+            },
         )
 
     async def update_thread_usage(
@@ -244,7 +247,10 @@ class WorkspaceThreadStore:
                     "total_input_tokens": input_tokens,
                     "total_output_tokens": output_tokens,
                 },
-                "$set": {"total_cost_usd": cost_usd, "updated_at": datetime.now(UTC)},
+                "$set": {
+                    "total_cost_usd": cost_usd,
+                    "updated_at": datetime.now(timezone.utc),
+                },
             },
         )
 
@@ -324,7 +330,7 @@ class WorkspaceThreadStore:
             {"claude_session_id": claude_session_id},
             {
                 "$push": {"files": file_meta.model_dump(by_alias=True)},
-                "$set": {"updated_at": datetime.now(UTC)},
+                "$set": {"updated_at": datetime.now(timezone.utc)},
             },
         )
         return result.modified_count > 0
@@ -344,7 +350,7 @@ class WorkspaceThreadStore:
             {"claude_session_id": claude_session_id},
             {
                 "$pull": {"files": {"filename": filename}},
-                "$set": {"updated_at": datetime.now(UTC)},
+                "$set": {"updated_at": datetime.now(timezone.utc)},
             },
         )
         return result.modified_count > 0

@@ -1,6 +1,6 @@
 """REST API endpoints for workspace and thread management."""
 
-from typing import List, Optional
+from typing import Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
@@ -92,6 +92,21 @@ class ChatRequest(BaseModel):
     """Request model for chat messages."""
 
     message: str
+
+
+class SaveFileRequest(BaseModel):
+    """Request model for saving a file."""
+
+    content: str
+
+
+class CreateDirectoryRequest(BaseModel):
+    path: str
+
+
+class MoveFileRequest(BaseModel):
+    source: str
+    destination: str
 
 
 @router.get("/workspaces")
@@ -372,9 +387,7 @@ async def chat_in_workspace_thread(
     workspace_thread_store = get_workspace_thread_store()
 
     # Create workspace service
-    workspace_service = WorkspaceService(
-        workspace_store, workspace_thread_store
-    )
+    workspace_service = WorkspaceService(workspace_store, workspace_thread_store)
 
     # Handle thread_id - convert "pending" to None
     actual_thread_id = None if thread_id == "pending" else thread_id
@@ -426,25 +439,30 @@ async def upload_file(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.get("/workspaces/{workspace_id}/threads/{thread_id}/files")
-async def list_files(workspace_id: str, thread_id: str):
-    """
-    List all files in the thread's execution environment.
-
-    Args:
-        workspace_id: The workspace ID
-        thread_id: The thread ID (claude_session_id)
-
-    Returns:
-        List of files in execution environment
-    """
-    file_service = get_file_service()
-
+@router.get("/workspaces/{workspace_id}/threads/{thread_id}/files/download")
+async def download_conversation_file(
+    workspace_id: str,
+    thread_id: str,
+    path: str,
+    file_service: FileService = Depends(get_file_service),
+):
+    """Download a file from the conversation's execution environment."""
+    print(f"DEBUG: Downloading file path={path} for thread={thread_id}")
     try:
-        files = await file_service.list_files(workspace_id, thread_id)
-        return {"files": files}
+        file_path, filename = await file_service.read_conversation_file(
+            workspace_id, thread_id, path
+        )
+        return FileResponse(
+            path=str(file_path),
+            filename=filename,
+            media_type="application/octet-stream",
+        )
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="File not found")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Download failed: {str(e)}")
 
 
 @router.get("/workspaces/{workspace_id}/threads/{thread_id}/files/{filename}")
@@ -493,3 +511,162 @@ async def delete_file(workspace_id: str, thread_id: str, filename: str):
         return {"success": True}
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
+
+
+@router.get("/workspaces/{workspace_id}/files")
+async def list_workspace_files(
+    workspace_id: str,
+    path: str = "",
+):
+    """
+    List files in the workspace root.
+
+    Args:
+        workspace_id: The workspace ID
+        path: Optional subdirectory path
+
+    Returns:
+        List of files
+    """
+    file_service = get_file_service()
+    return await file_service.list_workspace_files(workspace_id, path)
+
+
+@router.get("/workspaces/{workspace_id}/files/content")
+async def read_workspace_file(
+    workspace_id: str,
+    path: str,
+):
+    """
+    Read a file from the workspace root.
+
+    Args:
+        workspace_id: The workspace ID
+        path: File path
+
+    Returns:
+        File content
+    """
+    file_service = get_file_service()
+    try:
+        content = await file_service.read_workspace_file(workspace_id, path)
+        return {"content": content}
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="File not found")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.put("/workspaces/{workspace_id}/files/content")
+async def save_workspace_file(
+    workspace_id: str,
+    path: str,
+    request: SaveFileRequest,
+):
+    """
+    Save a file to the workspace root.
+
+    Args:
+        workspace_id: The workspace ID
+        path: File path
+        request: Save request with content
+
+    Returns:
+        Success status
+    """
+    file_service = get_file_service()
+    try:
+        await file_service.save_workspace_file(workspace_id, path, request.content)
+        return {"success": True}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/workspaces/{workspace_id}/files/directory")
+async def create_workspace_directory(
+    workspace_id: str,
+    request: CreateDirectoryRequest,
+    file_service: FileService = Depends(get_file_service),
+):
+    """Create a directory in the workspace root."""
+    try:
+        await file_service.create_workspace_directory(workspace_id, request.path)
+        return {"success": True}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.delete("/workspaces/{workspace_id}/files")
+async def delete_workspace_file(
+    workspace_id: str,
+    path: str,
+    file_service: FileService = Depends(get_file_service),
+):
+    """Delete a file or directory from the workspace root."""
+    try:
+        await file_service.delete_workspace_file(workspace_id, path)
+        return {"success": True}
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="File not found")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/workspaces/{workspace_id}/files/move")
+async def move_workspace_file(
+    workspace_id: str,
+    request: MoveFileRequest,
+    file_service: FileService = Depends(get_file_service),
+):
+    """Move or rename a file or directory in the workspace root."""
+    try:
+        await file_service.move_workspace_file(
+            workspace_id, request.source, request.destination
+        )
+        return {"success": True}
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Source file not found")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/workspaces/{workspace_id}/threads/{thread_id}/upload")
+async def upload_conversation_file(
+    workspace_id: str,
+    thread_id: str,
+    file: UploadFile = File(...),
+    file_service: FileService = Depends(get_file_service),
+):
+    """Upload a file to the conversation's user_uploaded_file folder."""
+    try:
+        if not file.filename:
+            raise HTTPException(status_code=400, detail="Filename is required")
+
+        result = await file_service.upload_conversation_file(
+            workspace_id, thread_id, file, file.filename
+        )
+        return result
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Upload failed: {str(e)}")
+
+
+@router.get("/workspaces/{workspace_id}/threads/{thread_id}/files")
+async def list_conversation_files(
+    workspace_id: str,
+    thread_id: str,
+    path: Optional[str] = "",
+    file_service: FileService = Depends(get_file_service),
+):
+    """List files in the conversation's execution environment."""
+    print("here is the list conversation file")
+    try:
+        files = await file_service.list_conversation_files(
+            workspace_id, thread_id, path or ""
+        )
+        return {"files": files}
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to list files: {str(e)}")

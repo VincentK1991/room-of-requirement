@@ -112,6 +112,85 @@ export const deleteWorkspaceThread = async (
 }
 
 /**
+ * List files in the workspace root.
+ */
+export const listWorkspaceFiles = async (
+    workspaceId: string,
+    path: string = ''
+): Promise<any[]> => {
+    const response = await api.get(`/workspaces/${workspaceId}/files`, {
+        params: { path },
+    })
+    return response.data
+}
+
+/**
+ * Read a file from the workspace root.
+ */
+export const readWorkspaceFile = async (
+    workspaceId: string,
+    path: string
+): Promise<{ content: string }> => {
+    const response = await api.get(`/workspaces/${workspaceId}/files/content`, {
+        params: { path },
+    })
+    return response.data
+}
+
+/**
+ * Save a workspace file.
+ */
+export const saveWorkspaceFile = async (
+    workspaceId: string,
+    path: string,
+    content: string
+): Promise<void> => {
+    await api.put(
+        `/workspaces/${workspaceId}/files/content`,
+        { content },
+        {
+            params: { path },
+        }
+    )
+}
+
+/**
+ * Create a directory in the workspace.
+ */
+export const createWorkspaceDirectory = async (
+    workspaceId: string,
+    path: string
+): Promise<void> => {
+    await api.post(`/workspaces/${workspaceId}/files/directory`, { path })
+}
+
+/**
+ * Delete a workspace file or directory.
+ */
+export const deleteWorkspaceFile = async (
+    workspaceId: string,
+    path: string
+): Promise<void> => {
+    await api.delete(`/workspaces/${workspaceId}/files`, {
+        params: { path },
+    })
+}
+
+/**
+ * Move or rename a workspace file or directory.
+ */
+export const moveWorkspaceFile = async (
+    workspaceId: string,
+    source: string,
+    destination: string
+): Promise<void> => {
+    await api.post(`/workspaces/${workspaceId}/files/move`, {
+        source,
+        destination,
+    })
+}
+
+/**
  * Send a chat message in a workspace thread with SSE streaming.
  *
  * @param workspaceId - The workspace ID
@@ -185,4 +264,71 @@ export const chatInWorkspaceThread = (
         .catch((error) => {
             onError(error)
         })
+}
+
+/**
+ * Upload a file to the conversation's user_uploaded_file folder.
+ */
+export const uploadConversationFile = async (
+    workspaceId: string,
+    threadId: string,
+    file: File
+): Promise<{ path: string; filename: string; size: number; mime_type: string }> => {
+    const formData = new FormData()
+    formData.append('file', file)
+
+    const response = await api.post(
+        `/workspaces/${workspaceId}/threads/${threadId}/upload`,
+        formData,
+        {
+            headers: {
+                'Content-Type': 'multipart/form-data',
+            },
+        }
+    )
+    return response.data
+}
+
+/**
+ * List files in the conversation's execution environment.
+ */
+export const listConversationFiles = async (
+    workspaceId: string,
+    threadId: string,
+    path?: string
+): Promise<{ files: Array<{ name: string; type: string; path: string; size: number }> }> => {
+    const response = await api.get(
+        `/workspaces/${workspaceId}/threads/${threadId}/files`,
+        {
+            params: { path: path || '' },
+        }
+    )
+    return response.data
+}
+
+/**
+ * Download a file from the conversation's execution environment.
+ */
+export const downloadConversationFile = async (
+    workspaceId: string,
+    threadId: string,
+    filePath: string
+): Promise<void> => {
+    const response = await api.get(
+        `/workspaces/${workspaceId}/threads/${threadId}/files/download`,
+        {
+            params: { path: filePath },
+            responseType: 'blob',
+        }
+    )
+
+    // Create a download link
+    const url = window.URL.createObjectURL(new Blob([response.data]))
+    const link = document.createElement('a')
+    link.href = url
+    link.setAttribute('download', filePath.split('/').pop() || 'download')
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.URL.revokeObjectURL(url)
 }

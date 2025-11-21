@@ -17,7 +17,10 @@ from chat_app.db.models import (
 )
 from chat_app.db.workspace_store import WorkspaceStore
 from chat_app.db.workspace_thread_store import WorkspaceThreadStore
-from chat_app.dependencies.workspace_folder import get_execution_environment_folder
+from chat_app.dependencies.workspace_folder import (
+    get_execution_environment_folder,
+    get_workspace_folder,
+)
 from chat_app.services.jsonl_handler import JSONLHandler
 from chat_app.utils.websocket_handler import StreamHandler
 
@@ -101,6 +104,8 @@ class WorkspaceService:
             },
             "max_turns": 100,
             "permission_mode": "bypassPermissions",
+            "allowed_tools": ["Skill"],
+            "setting_sources": ["user", "project"],
             "env": {
                 "MAX_THINKING_TOKENS": "4000",
             },
@@ -160,9 +165,24 @@ class WorkspaceService:
                 env_folder = get_execution_environment_folder(
                     workspace_id, thread.execution_environment
                 )
-                print(f"Resuming thread: {thread_id}")
                 print(f"Execution environment: {thread.execution_environment}")
                 print(f"Using folder: {env_folder}")
+
+                # Ensure .claude symlink exists
+                workspace_root = get_workspace_folder(workspace_id)
+                claude_link = env_folder / ".claude"
+                claude_target = workspace_root / ".claude"
+
+                # Ensure target exists (create empty if needed to avoid broken link)
+                if not claude_target.exists():
+                    claude_target.mkdir(parents=True, exist_ok=True)
+
+                if not claude_link.exists():
+                    try:
+                        claude_link.symlink_to(claude_target)
+                        print(f"Created symlink: {claude_link} -> {claude_target}")
+                    except Exception as e:
+                        print(f"Failed to create symlink: {e}")
 
                 # Restore JSONL from MongoDB for session resumption
                 print(f"Restoring JSONL for thread: {thread_id}")
@@ -276,9 +296,24 @@ class WorkspaceService:
                     workspace_id, execution_environment
                 )
 
-                print("Creating new thread")
                 print(f"Execution environment: {execution_environment}")
                 print(f"Using folder: {env_folder}")
+
+                # Ensure .claude symlink exists
+                workspace_root = get_workspace_folder(workspace_id)
+                claude_link = env_folder / ".claude"
+                claude_target = workspace_root / ".claude"
+
+                # Ensure target exists
+                if not claude_target.exists():
+                    claude_target.mkdir(parents=True, exist_ok=True)
+
+                if not claude_link.exists():
+                    try:
+                        claude_link.symlink_to(claude_target)
+                        print(f"Created symlink: {claude_link} -> {claude_target}")
+                    except Exception as e:
+                        print(f"Failed to create symlink: {e}")
 
                 # Get options without resume (new thread)
                 options_new: (
@@ -332,10 +367,12 @@ class WorkspaceService:
                         # Debug: Log raw message
                         print(f"DEBUG: Received message type: {type(message)}")
                         print(f"DEBUG: Message: {message}")
-                        
+
                         messages = self.stream_handler.process_message(message)
-                        print(f"DEBUG: Processed {len(messages)} messages from stream_handler")
-                        
+                        print(
+                            f"DEBUG: Processed {len(messages)} messages from stream_handler"
+                        )
+
                         for msg in messages:
                             print(f"DEBUG: Yielding message: {msg}")
                             yield f"data: {json.dumps(msg)}\n\n"
@@ -351,10 +388,14 @@ class WorkspaceService:
                                     content_blocks.append(
                                         {"type": msg["type"], "content": msg["content"]}
                                     )
-                                print(f"DEBUG: Content blocks now has {len(content_blocks)} blocks")
+                                print(
+                                    f"DEBUG: Content blocks now has {len(content_blocks)} blocks"
+                                )
                             elif msg["type"] in ["tool_use", "tool_result"]:
                                 content_blocks.append(msg)
-                                print(f"DEBUG: Content blocks now has {len(content_blocks)} blocks")
+                                print(
+                                    f"DEBUG: Content blocks now has {len(content_blocks)} blocks"
+                                )
 
                     # Save messages to database if we have a session
                     if captured_session_id:
